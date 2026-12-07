@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { Combobox, type ComboOption } from './combobox'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -20,6 +21,7 @@ import {
   rowTotal,
   todayDDMMYYYY,
   type DataColumn,
+  type PetakOption,
   type UkkRow,
 } from '@/lib/ukk'
 
@@ -36,44 +38,29 @@ function toInputNumber(value: string) {
   return value.replace(',', '.')
 }
 
-export function RowFormDialog({
-  open,
-  editing,
-  suggestions,
-  onOpenChange,
-  onSubmit,
-}: {
-  open: boolean
+type FormProps = {
   editing: UkkRow | null
   suggestions: { bkph: string[]; rph: string[]; jenis: string[] }
-  onOpenChange: (open: boolean) => void
+  petakList: PetakOption[]
+  uraianList: string[]
   onSubmit: (values: FormValues) => Promise<boolean>
-}) {
+}
+
+export function RowFormDialog({
+  open,
+  onOpenChange,
+  ...props
+}: FormProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
-        {open && (
-          <RowForm
-            key={editing?._row ?? 'new'}
-            editing={editing}
-            suggestions={suggestions}
-            onSubmit={onSubmit}
-          />
-        )}
+        {open && <RowForm key={props.editing?._row ?? 'new'} {...props} />}
       </DialogContent>
     </Dialog>
   )
 }
 
-function RowForm({
-  editing,
-  suggestions,
-  onSubmit,
-}: {
-  editing: UkkRow | null
-  suggestions: { bkph: string[]; rph: string[]; jenis: string[] }
-  onSubmit: (values: FormValues) => Promise<boolean>
-}) {
+function RowForm({ editing, suggestions, petakList, uraianList, onSubmit }: FormProps) {
   const [values, setValues] = useState<FormValues>(() => {
     if (!editing) return emptyValues()
     const v = { ...emptyValues() }
@@ -83,6 +70,31 @@ function RowForm({
     return v
   })
   const [saving, setSaving] = useState(false)
+
+  const petakOptions: ComboOption[] = useMemo(
+    () =>
+      petakList.map((p, i) => ({
+        value: p.petak,
+        label: p.petak,
+        hint: [p.rph && `RPH ${p.rph}`, p.bkph && `BKPH ${p.bkph}`].filter(Boolean).join(' · '),
+        key: `p-${i}`,
+      })),
+    [petakList],
+  )
+  const uraianOptions: ComboOption[] = useMemo(
+    () => uraianList.map((u, i) => ({ value: u, label: u, key: `u-${i}` })),
+    [uraianList],
+  )
+
+  function selectPetak(option: ComboOption) {
+    const index = option.key?.startsWith('p-') ? Number(option.key.slice(2)) : -1
+    const match = petakList[index]
+    setValues((prev) =>
+      match
+        ? { ...prev, PETAK: match.petak, RPH: match.rph || prev.RPH, BKPH: match.bkph || prev.BKPH }
+        : { ...prev, PETAK: option.value },
+    )
+  }
 
   const total = rowTotal(values)
   const set = (col: DataColumn) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
@@ -167,7 +179,23 @@ function RowForm({
           </select>
         </div>
         {textField('JENIS KAYU', { required: true, list: 'dl-jenis' })}
-        {textField('PETAK', { required: true })}
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="fld-PETAK">
+            PETAK<span className="text-destructive" aria-hidden="true">*</span>
+          </Label>
+          <Combobox
+            id="fld-PETAK"
+            value={values.PETAK}
+            options={petakOptions}
+            onSelect={selectPetak}
+            allowCustom={petakOptions.length === 0}
+            required
+            maxLength={200}
+            placeholder={petakOptions.length ? 'Pilih petak' : 'Ketik petak'}
+            emptyText="Petak tidak ditemukan."
+          />
+          <p className="text-xs text-muted-foreground">RPH &amp; BKPH terisi otomatis sesuai petak.</p>
+        </div>
       </fieldset>
 
       <fieldset className="flex flex-col gap-3 rounded-lg border bg-muted/50 p-4">
@@ -216,13 +244,14 @@ function RowForm({
         </div>
         <div className="flex flex-col gap-1.5 sm:col-span-2">
           <Label htmlFor="fld-URAIAN">URAIAN YANG DI BONKAN</Label>
-          <textarea
+          <Combobox
             id="fld-URAIAN"
-            rows={3}
-            maxLength={2000}
             value={values['URAIAN YANG DI BONKAN']}
-            onChange={set('URAIAN YANG DI BONKAN')}
-            className="rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm leading-relaxed outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            options={uraianOptions}
+            onSelect={(o) => setValues((prev) => ({ ...prev, 'URAIAN YANG DI BONKAN': o.value }))}
+            allowCustom
+            placeholder="Pilih uraian atau ketik manual"
+            emptyText="Tidak ada di daftar — ketik untuk isi manual."
           />
         </div>
       </fieldset>

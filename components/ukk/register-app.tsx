@@ -15,18 +15,18 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { BULAN_LIST, DATA_COLUMNS, buildCsv, parseNumber, type DataColumn, type UkkAction, type UkkRow } from '@/lib/ukk'
+import { BULAN_LIST, DATA_COLUMNS, buildCsv, parseNumber, type DataColumn, type UkkAction, type UkkPayload, type UkkRow } from '@/lib/ukk'
 import { EMPTY_FILTERS, Filters, type FilterState } from './filters'
 import { Summary, type Totals } from './summary'
 import { DataTable } from './data-table'
 import { PinDialog } from './pin-dialog'
 import { RowFormDialog } from './row-form-dialog'
 
-async function fetcher(url: string): Promise<UkkRow[]> {
+async function fetcher(url: string): Promise<UkkPayload> {
   const res = await fetch(url)
   const json = await res.json()
   if (!res.ok) throw new Error(json.error ?? 'Gagal memuat data.')
-  return json.rows
+  return { rows: json.rows ?? [], petakList: json.petakList ?? [], uraianList: json.uraianList ?? [] }
 }
 
 function uniqueSorted(values: string[]) {
@@ -39,7 +39,9 @@ export function RegisterApp() {
   const { data, error, isLoading, isValidating, mutate } = useSWR('/api/ukk', fetcher, {
     revalidateOnFocus: false,
   })
-  const rows = useMemo(() => data ?? [], [data])
+  const rows = useMemo(() => data?.rows ?? [], [data])
+  const petakList = useMemo(() => data?.petakList ?? [], [data])
+  const uraianList = useMemo(() => data?.uraianList ?? [], [data])
 
   const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS)
   const [adminPin, setAdminPin] = useState<string | null>(null)
@@ -242,6 +244,8 @@ export function RegisterApp() {
         open={formOpen}
         editing={editing}
         suggestions={{ bkph: options.bkph, rph: uniqueSorted(rows.map((r) => r.RPH)), jenis: options.jenis }}
+        petakList={petakList}
+        uraianList={uraianList}
         onOpenChange={(open) => {
           setFormOpen(open)
           if (!open) setEditing(null)
