@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { DATA_COLUMNS, normalizeRows, type UkkAction } from '@/lib/ukk'
+import { DATA_COLUMNS, normalizePayload, type UkkAction } from '@/lib/ukk'
 import { isPinAccepted } from '@/lib/pin'
 
 const APPS_SCRIPT_URL =
@@ -22,7 +22,7 @@ export async function GET() {
   try {
     const res = await fetch(APPS_SCRIPT_URL, { cache: 'no-store', redirect: 'follow' })
     const json = await readJson(res)
-    return NextResponse.json({ rows: normalizeRows(json) })
+    return NextResponse.json(normalizePayload(json))
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Gagal mengambil data.' },
