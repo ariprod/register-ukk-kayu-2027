@@ -44,7 +44,7 @@ export function RegisterApp() {
   const uraianList = useMemo(() => data?.uraianList ?? [], [data])
 
   const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS)
-  const [adminPin, setAdminPin] = useState<string | null>(null)
+  const [adminPin, setAdminPin] = useState<string | null>('123456')
   const [pinOpen, setPinOpen] = useState(false)
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<UkkRow | null>(null)
@@ -184,10 +184,10 @@ export function RegisterApp() {
                 <Plus data-icon="inline-start" aria-hidden="true" />
                 Tambah Data
               </Button>
-              <Button variant="secondary" onClick={() => setAdminPin(null)}>
-                <LogOut data-icon="inline-start" aria-hidden="true" />
-                Keluar Admin
-              </Button>
+                         <Button variant="secondary" onClick={() => setAdminPin(null)}>
+             <LogOut data-icon="inline-start" aria-hidden="true" />
+             Keluar Admin
+           </Button>
             </>
           ) : (
             <Button variant="secondary" onClick={() => setPinOpen(true)}>
